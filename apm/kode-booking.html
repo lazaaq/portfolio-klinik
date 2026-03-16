@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kode Booking | APM</title>
+<link href="https://fonts.googleapis.com/css2?family=Inria+Sans:ital,wght@0,300;0,400;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap4.min.css" rel="stylesheet">
+<style>
+:root {
+    --blue-pri:  #2585D1;
+    --blue-sec:  #1175A5;
+    --blue-ter:  #255FD1;
+    --teal:      #25B2D1;
+    --green:     #90BF56;
+    --yellow:    #E7BE2F;
+    --red:       #D13A25;
+    --white1:    #FBFAF8;
+    --white2:    #FAFAFA;
+    --white3:    #FFFFFF;
+    --black1:    #010406;
+    --black2:    #494949;
+    --grey1:     #5C5C5C;
+    --grey2:     #CDCDCD;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inria Sans', sans-serif; background: var(--white2); color: var(--black1); }
+a { text-decoration: none; color: inherit; }
+
+/* ── POS Navbar ─────────────────────────── */
+.pos-navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: var(--white3);
+    border-bottom: 1px solid var(--grey2);
+    height: 58px; display: flex; align-items: stretch;
+}
+.pos-navbar .nav-left {
+    display: flex; align-items: center; gap: .75rem;
+    padding: 0 1.25rem; border-right: 1px solid var(--grey2);
+    min-width: 220px;
+}
+.pos-navbar .nav-center { flex: 1; display: flex; align-items: center; padding: 0 1.25rem; }
+.pos-navbar .greeting { font-size: 14px; }
+.pos-navbar .greeting-sub { font-size: 11px; color: var(--grey1); }
+.pos-navbar .nav-right {
+    display: flex; align-items: center; gap: .75rem;
+    padding: 0 1.25rem; border-left: 1px solid var(--grey2);
+    min-width: 260px;
+}
+.pos-navbar .nav-right .invoice-title { font-size: 13px; font-weight: 700; }
+.pos-navbar .nav-right .invoice-sub   { font-size: 11px; color: var(--grey1); }
+.btn-danger-pos {
+    background: var(--red); color: white; border: none;
+    border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px;
+}
+
+/* ── POS Sidebar (blue, left) ───────────── */
+.pos-sidebar {
+    position: fixed; top: 58px; left: 0; bottom: 0;
+    width: 64px; background: var(--blue-sec);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 1rem 0; gap: .5rem; z-index: 900; overflow: hidden;
+    transition: width .2s;
+}
+.pos-sidebar.expanded { width: 200px; align-items: flex-start; padding: 1rem .75rem; }
+.pos-sidebar a, .pos-sidebar button {
+    display: flex; align-items: center; gap: .65rem;
+    width: 100%; padding: .65rem .85rem; border-radius: 8px;
+    color: rgba(255,255,255,.8); font-size: 13px;
+    background: none; border: none; cursor: pointer; text-decoration: none;
+    transition: background .15s;
+}
+.pos-sidebar a:hover, .pos-sidebar a.active,
+.pos-sidebar button:hover { background: rgba(255,255,255,.15); color: white; }
+.pos-sidebar a i, .pos-sidebar button i { font-size: 1.4rem; flex-shrink: 0; }
+.pos-sidebar .nav-label { white-space: nowrap; font-size: 12.5px; }
+
+/* ── POS Invoice Panel (right) ──────────── */
+.pos-invoice {
+    position: fixed; top: 58px; right: 0; bottom: 0;
+    width: 280px; background: var(--white3);
+    border-left: 1px solid var(--grey2);
+    display: flex; flex-direction: column; z-index: 900; overflow-y: auto;
+}
+.pos-invoice .inv-header { padding: .85rem 1rem; border-bottom: 1px solid var(--grey2); }
+.pos-invoice .inv-header h6 { font-weight: 700; font-size: 13px; margin: 0; }
+.pos-invoice .inv-items { flex: 1; overflow-y: auto; padding: .5rem; }
+.pos-invoice .inv-item {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .5rem .75rem; border-radius: 8px;
+    border: 1px solid rgba(37,133,209,.25);
+    margin-bottom: .5rem; background: var(--white2);
+}
+.pos-invoice .inv-item .item-name { font-size: 12px; font-weight: 600; }
+.pos-invoice .inv-item .item-price { font-size: 11px; color: var(--grey1); }
+.pos-invoice .inv-item .qty-ctrl { display: flex; align-items: center; gap: .35rem; margin-left: auto; }
+.pos-invoice .inv-item .qty-ctrl button {
+    width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--blue-pri);
+    background: white; color: var(--blue-pri); font-size: 14px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.pos-invoice .inv-item .qty-ctrl span { font-size: 13px; font-weight: 600; min-width: 20px; text-align: center; }
+.dashed-line { height: 1px; background: repeating-linear-gradient(90deg,#010406 0 10px,#0000 0 16px); margin: .5rem 1rem; }
+.inv-summary { padding: .75rem 1rem; }
+.inv-summary .row-total { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: .3rem; }
+.inv-summary .row-total.total { font-weight: 700; font-size: 14px; color: var(--blue-sec); margin-top: .5rem; border-top: 1px solid var(--grey2); padding-top: .5rem; }
+.btn-checkout {
+    margin: 0 .75rem .75rem; padding: .7rem;
+    background: var(--blue-sec); color: white; border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 700; cursor: pointer; width: calc(100% - 1.5rem);
+    transition: background .15s;
+}
+.btn-checkout:hover { background: var(--blue-pri); }
+
+/* ── POS Main content ───────────────────── */
+.pos-content {
+    margin-left: 64px; margin-right: 280px;
+    padding-top: 58px; min-height: 100vh;
+}
+.pos-content-inner { padding: 1rem; }
+
+/* ── Menu cards ─────────────────────────── */
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(160px,1fr)); gap: .85rem; }
+.menu-card {
+    background: var(--white3);
+    border-radius: 1.5rem;
+    border: 1px solid rgba(37,133,209,.25);
+    box-shadow: 0 -1px 20px rgba(37,133,209,.10);
+    overflow: hidden; cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+}
+.menu-card:hover { transform: translateY(-4px); box-shadow: 0 6px 24px rgba(37,133,209,.2); }
+.menu-card .card-img {
+    height: 110px; background: linear-gradient(135deg, #e0f0ff, #b3d9f5);
+    display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+}
+.menu-card .card-body { padding: .75rem; }
+.menu-card .card-name { font-size: 13px; font-weight: 700; margin-bottom: .2rem; }
+.menu-card .card-desc { font-size: 11px; color: var(--grey1); margin-bottom: .4rem; line-height: 1.4; }
+.menu-card .card-price { font-size: 14px; font-weight: 700; color: var(--blue-sec); }
+.menu-card .card-portion { font-size: 11px; color: var(--grey1); }
+.menu-card .card-footer { padding: .5rem .75rem .75rem; display: flex; justify-content: flex-end; }
+.btn-add {
+    background: var(--blue-sec); color: white; border: none;
+    border-radius: 8px; padding: 5px 12px; font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; gap: .3rem;
+}
+
+/* ── Category tabs ──────────────────────── */
+.category-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.cat-tab {
+    padding: .4rem 1rem; border-radius: 6px; font-size: 12.5px; cursor: pointer;
+    border: 1px solid var(--grey2); background: var(--white2); color: var(--grey1);
+    transition: all .15s;
+}
+.cat-tab.active { background: var(--blue-sec); color: white; border-color: var(--blue-sec); }
+
+/* ── Nav tabs for dashboard ─────────────── */
+.nav-tabs-solid {
+    border-radius: .5rem; border: 1px solid #CDCDCD !important;
+    background: var(--white2); overflow: hidden; margin-bottom: 1rem;
+}
+.nav-tabs-solid .nav-link { color: var(--black1); font-size: 14px; font-weight: 300; padding: .5rem 1.25rem; }
+.nav-tabs-solid .nav-link.active { background: var(--blue-sec) !important; color: white !important; font-weight: 500; }
+
+/* ── Login (POS) ────────────────────────── */
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--white2); }
+.login-card {
+    width: 100%; max-width: 400px; background: white;
+    border-radius: 20px; padding: 2rem 2.25rem;
+    border: 1px solid rgba(37,133,209,.25);
+    box-shadow: 0 4px 40px rgba(37,133,209,.15);
+}
+.login-logo { width: 52px; height: 52px; background: var(--blue-sec); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem; }
+.login-title { font-size: 22px; font-weight: 700; color: var(--black1); }
+.login-sub   { font-size: 14px; font-weight: 300; color: var(--grey1); margin-bottom: 1.5rem; }
+.login-input-wrap {
+    display: flex; align-items: center; gap: .5rem;
+    border: 1px solid var(--grey2); border-radius: 10px;
+    padding: .65rem .85rem; margin-bottom: .85rem; background: white;
+    transition: border .15s;
+}
+.login-input-wrap:focus-within { border-color: var(--blue-pri); }
+.login-input-wrap i { font-size: 1.1rem; color: #aaa; }
+.login-input-wrap input { border: none; outline: none; flex: 1; font-size: 13px; font-family: inherit; background: transparent; }
+.btn-login {
+    width: 100%; padding: .75rem; border: none; border-radius: 10px;
+    background: var(--blue-sec); color: white; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: background .15s;
+}
+.btn-login:hover { background: var(--blue-pri); }
+
+/* ── IMS Admin (same as before, reused) ─── */
+.admin-sidebar {
+    position: fixed; top: 58px; left: 0; bottom: 0;
+    width: 220px; background: var(--blue-sec); color: white;
+    padding: 1rem .75rem; display: flex; flex-direction: column; z-index: 900;
+    overflow-y: auto;
+}
+.admin-sidebar a {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .6rem .85rem; color: rgba(255,255,255,.8); font-size: 12.5px;
+    border-radius: 8px; transition: all .15s; text-decoration: none; margin-bottom: 2px;
+}
+.admin-sidebar a:hover, .admin-sidebar a.active {
+    background: rgba(255,255,255,.18); color: white;
+}
+.admin-sidebar a i { font-size: 1.1rem; }
+.admin-sidebar .nav-hdr { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.45); padding: .75rem .85rem .3rem; }
+.admin-navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: var(--white3); height: 58px; display: flex; align-items: center;
+    padding: 0 1.25rem; border-bottom: 1px solid var(--grey2);
+}
+.admin-navbar .brand { font-size: 14px; font-weight: 700; color: var(--blue-sec); }
+.admin-body { margin-left: 220px; padding-top: 58px; min-height: 100vh; background: var(--white2); }
+.admin-content { padding: 1.25rem 1.5rem; }
+.app-card {
+    background: white; border-radius: 16px;
+    border: 1px solid rgba(37,133,209,.2);
+    box-shadow: 0 2px 12px rgba(37,133,209,.08);
+    overflow: hidden; margin-bottom: 1.25rem;
+}
+.app-card .card-header { padding: .9rem 1.25rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(37,133,209,.1); background: white; }
+.app-card .card-header h5 { font-size: 14px; font-weight: 700; margin: 0; }
+.app-card .card-body { padding: 1.25rem; }
+.btn-primary-blue { background: var(--blue-sec); color: white; border: none; border-radius: 8px; padding: .45rem 1rem; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; }
+.btn-primary-blue:hover { background: var(--blue-pri); }
+.btn-edit   { background: #f0ad4e; color: white; border: none; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+.btn-delete { background: var(--red); color: white; border: none; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+.btn-detail { background: var(--teal); color: white; border: none; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+.btn-light-out { background: white; border: 1px solid #ddd; border-radius: 6px; padding: .35rem .85rem; font-size: 12px; cursor: pointer; }
+.form-ctrl {
+    width: 100%; border: 1px solid rgba(37,133,209,.3); border-radius: 8px;
+    padding: .6rem .85rem; font-size: 13px; outline: none;
+    font-family: inherit; background: white; transition: border .15s;
+}
+.form-ctrl:focus { border-color: var(--blue-pri); }
+.frame-form { display: none; }
+.fgroup { position: relative; margin-bottom: 1.1rem; }
+.fgroup label { display: block; font-size: 11px; font-weight: 700; color: var(--grey1); margin-bottom: .35rem; text-transform: uppercase; letter-spacing: .04em; }
+.dt-wrap { overflow-x: auto; }
+.demo-badge {
+    position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 9999;
+    background: var(--blue-sec); color: white; padding: 5px 14px; border-radius: 20px;
+    font-size: 11.5px; font-weight: 700; box-shadow: 0 4px 12px rgba(17,117,165,.4);
+}
+
+/* ── APM Kiosk ──────────────────────────── */
+.apm-page {
+    min-height: 100vh; background: linear-gradient(180deg, #1175A5 0%, #2585D1 40%, #e8f4fd 100%);
+    display: flex; flex-direction: column; font-family: 'Nunito', sans-serif;
+}
+.apm-header {
+    text-align: center; padding: 2rem 1.5rem 1.5rem;
+    color: white;
+}
+.apm-header .apm-logo { font-size: 3rem; margin-bottom: .75rem; }
+.apm-header h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: .02em; }
+.apm-header p  { font-size: 1rem; opacity: .85; margin-top: .35rem; }
+.apm-body { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 2rem 2rem; }
+.apm-menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; width: 100%; max-width: 700px; }
+.apm-menu-btn {
+    background: white; border-radius: 20px; padding: 2rem 1.5rem;
+    text-align: center; cursor: pointer; transition: transform .2s, box-shadow .2s;
+    box-shadow: 0 4px 20px rgba(0,0,0,.12); text-decoration: none; color: var(--black1);
+    display: flex; flex-direction: column; align-items: center; gap: .75rem;
+}
+.apm-menu-btn:hover { transform: translateY(-6px); box-shadow: 0 10px 30px rgba(0,0,0,.18); color: var(--black1); }
+.apm-menu-btn .apm-icon { font-size: 2.5rem; }
+.apm-menu-btn .apm-label { font-size: 1.1rem; font-weight: 700; }
+.apm-menu-btn .apm-desc  { font-size: .85rem; color: var(--grey1); }
+.apm-card {
+    background: white; border-radius: 20px; padding: 2rem;
+    width: 100%; max-width: 700px; box-shadow: 0 4px 24px rgba(0,0,0,.1);
+}
+.apm-card h2 { font-size: 1.3rem; font-weight: 800; color: var(--blue-sec); margin-bottom: 1.25rem; }
+.apm-input-group { margin-bottom: 1rem; }
+.apm-input-group label { font-size: .875rem; font-weight: 700; color: var(--grey1); margin-bottom: .35rem; display: block; }
+.apm-input {
+    width: 100%; border: 2px solid rgba(37,133,209,.3); border-radius: 12px;
+    padding: .85rem 1rem; font-size: 1rem; outline: none; font-family: inherit;
+    transition: border .15s;
+}
+.apm-input:focus { border-color: var(--blue-pri); }
+.apm-btn {
+    width: 100%; padding: 1rem; border: none; border-radius: 14px;
+    background: var(--blue-sec); color: white; font-size: 1.1rem; font-weight: 700;
+    cursor: pointer; transition: background .15s; font-family: inherit;
+}
+.apm-btn:hover { background: var(--blue-pri); }
+.apm-btn-outline {
+    width: 100%; padding: 1rem; border: 2px solid var(--blue-sec); border-radius: 14px;
+    background: white; color: var(--blue-sec); font-size: 1.1rem; font-weight: 700;
+    cursor: pointer; transition: all .15s; font-family: inherit; margin-top: .75rem;
+}
+.apm-btn-outline:hover { background: var(--blue-sec); color: white; }
+.apm-schedule-table { width: 100%; border-collapse: collapse; font-size: .875rem; margin-top: 1rem; }
+.apm-schedule-table th { background: var(--blue-sec); color: white; padding: .6rem .75rem; font-weight: 600; text-align: left; }
+.apm-schedule-table td { padding: .6rem .75rem; border-bottom: 1px solid #f0f0f0; }
+.apm-schedule-table tr:hover td { background: #f0f8ff; }
+.apm-schedule-table .btn-pilih { background: var(--blue-sec); color: white; border: none; border-radius: 6px; padding: 5px 14px; font-size: 12px; cursor: pointer; }
+.apm-badge { display: inline-block; padding: .3rem .85rem; border-radius: 20px; font-size: .85rem; font-weight: 700; }
+.apm-badge-success { background: #d4edda; color: #155724; }
+.apm-badge-info    { background: #d1ecf1; color: #0c5460; }
+.apm-divider { height: 1px; background: #e0e0e0; margin: 1rem 0; }
+</style>
+</head>
+<body>
+
+<div class="apm-page">
+    <div class="apm-header" style="padding-bottom:.75rem;">
+        <h1 style="font-size:1.4rem;">VERIFIKASI KODE BOOKING</h1>
+        <p>Masukkan kode booking dari aplikasi atau SMS konfirmasi Anda</p>
+    </div>
+    <div class="apm-body">
+        <div class="apm-card">
+            <div style="background:#e8f4fd;border:1px solid rgba(37,133,209,.3);border-radius:8px;padding:.5rem .9rem;font-size:11.5px;color:#0c5460;margin-bottom:1rem;"><i class="bi bi-info-circle"></i> <strong>Demo</strong> — Input kode booking — klik Verifikasi untuk demo.</div>
+            <div class="apm-input-group">
+                <label>Kode Booking</label>
+                <input class="apm-input" type="text" placeholder="e.g. BK-20250317-0024" id="kode-booking" style="font-size:1.2rem;letter-spacing:.1em;text-align:center;font-weight:700;">
+            </div>
+            <button class="apm-btn" onclick="verifikasi()">
+                <i class="bi bi-qr-code-scan mr-1"></i> Verifikasi Kode
+            </button>
+
+            <!-- Hasil verifikasi (demo) -->
+            <div id="hasil-booking" style="display:none;margin-top:1.5rem;">
+                <div class="apm-divider"></div>
+                <div style="text-align:center;margin-bottom:1.25rem;">
+                    <span class="apm-badge apm-badge-success" style="font-size:1rem;padding:.5rem 1.5rem;">✅ Booking Valid</span>
+                </div>
+                <div style="background:#e8f4fd;border-radius:14px;padding:1.25rem;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;font-size:.95rem;">
+                        <div><span style="color:#666;">Kode Booking:</span><br><strong>BK-20250317-0024</strong></div>
+                        <div><span style="color:#666;">Tanggal:</span><br><strong>17 Maret 2025</strong></div>
+                        <div><span style="color:#666;">Nama Pasien:</span><br><strong>Ahmad Fauzan</strong></div>
+                        <div><span style="color:#666;">Poliklinik:</span><br><strong>Poli Umum</strong></div>
+                        <div><span style="color:#666;">Dokter:</span><br><strong>dr. Ahmad Fauzi, Sp.</strong></div>
+                        <div><span style="color:#666;">Jam:</span><br><strong>08:00 - 12:00</strong></div>
+                    </div>
+                    <div style="margin-top:1rem;text-align:center;background:white;border-radius:10px;padding:1rem;">
+                        <div style="font-size:.85rem;color:#666;margin-bottom:.3rem;">Nomor Antrian Anda</div>
+                        <div style="font-size:3rem;font-weight:800;color:var(--blue-sec);">A-024</div>
+                        <div style="font-size:.8rem;color:#888;">Silakan menuju ruang tunggu Poli Umum</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <a href="index.html" class="apm-btn-outline" style="max-width:700px;width:100%;">
+            <i class="bi bi-arrow-left mr-1"></i> Kembali ke Menu Utama
+        </a>
+    </div>
+</div>
+
+<div class="demo-badge">🎓 Portfolio Demo</div>
+<script>
+function verifikasi(){
+    document.getElementById('hasil-booking').style.display='block';
+    document.getElementById('hasil-booking').scrollIntoView({behavior:'smooth'});
+}
+</script>
+</body></html>
